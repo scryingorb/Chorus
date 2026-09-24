@@ -1,0 +1,14 @@
+node_modules/
+client/node_modules/
+server/node_modules/
+client/dist/
+server/.env
+server/prisma/dev.db
+server/prisma/dev.db-journal
+server/uploads/*
+!server/uploads/.gitkeep
+!server/uploads/demo-coast.png
+!server/uploads/demo-records.png
+!server/uploads/avatar-*.jpg
+.DS_Store
+npm-debug.log*

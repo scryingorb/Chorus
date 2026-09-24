@@ -1,0 +1,62 @@
+import { spawn } from "node:child_process";
+import { readFile, unlink } from "node:fs/promises";
+import { basename } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { PrismaClient } from "@prisma/client";
+
+const server = spawn(process.execPath, ["src/index.js"], { cwd: new URL("..", import.meta.url), stdio: ["ignore", "pipe", "pipe"] });
+const prisma = new PrismaClient();
+let output = "";
+let uploadedAvatar;
+let testMessageId;
+server.stdout.on("data", (chunk) => { output += chunk.toString(); });
+server.stderr.on("data", (chunk) => { output += chunk.toString(); });
+
+try {
+  for (let attempt = 0; attempt < 30 && !output.includes("Chorus API running"); attempt += 1) await delay(100);
+  if (!output.includes("Chorus API running")) throw new Error(`API did not start.\n${output}`);
+  const base = "http://127.0.0.1:3001";
+  const login = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "demo@chorus.local", password: "chorus123" }) });
+  if (!login.ok) throw new Error(`Login failed: ${await login.text()}`);
+  const auth = await login.json();
+  const headers = { authorization: `Bearer ${auth.token}` };
+  const feed = await fetch(`${base}/api/feed`, { headers });
+  if (!feed.ok) throw new Error(`Feed failed: ${await feed.text()}`);
+  const feedData = await feed.json();
+  const avatarForm = new FormData();
+  const avatarBytes = await readFile(new URL("../uploads/avatar-noah.jpg", import.meta.url));
+  avatarForm.set("avatar", new Blob([avatarBytes], { type: "image/jpeg" }), "smoke-avatar.jpg");
+  const avatarChanged = await fetch(`${base}/api/profile/avatar`, { method: "PUT", headers, body: avatarForm });
+  if (!avatarChanged.ok) throw new Error(`Avatar upload failed: ${await avatarChanged.text()}`);
+  const avatarData = await avatarChanged.json();
+  uploadedAvatar = avatarData.user.avatarUrl;
+  if (!uploadedAvatar?.startsWith("/uploads/")) throw new Error("Avatar upload returned an invalid URL.");
+  const conversations = await fetch(`${base}/api/conversations`, { headers });
+  if (!conversations.ok) throw new Error(`Conversations failed: ${await conversations.text()}`);
+  const conversationData = await conversations.json();
+  const recipient = conversationData.conversations[0]?.user;
+  if (!recipient) throw new Error("Seeded conversations are missing.");
+  const thread = await fetch(`${base}/api/messages/${recipient.id}`, { headers });
+  if (!thread.ok) throw new Error(`Message thread failed: ${await thread.text()}`);
+  const sent = await fetch(`${base}/api/messages/${recipient.id}`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ content: "Automated message smoke test" }) });
+  if (!sent.ok) throw new Error(`Sending a message failed: ${await sent.text()}`);
+  testMessageId = (await sent.json()).message.id;
+  const form = new FormData();
+  form.set("content", "Automated Chorus smoke test");
+  const created = await fetch(`${base}/api/posts`, { method: "POST", headers, body: form });
+  if (!created.ok) throw new Error(`Post failed: ${await created.text()}`);
+  const postData = await created.json();
+  const liked = await fetch(`${base}/api/posts/${postData.post.id}/like`, { method: "POST", headers });
+  if (!liked.ok) throw new Error(`Like failed: ${await liked.text()}`);
+  const commented = await fetch(`${base}/api/posts/${postData.post.id}/comments`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ content: "Smoke test reply" }) });
+  if (!commented.ok) throw new Error(`Comment failed: ${await commented.text()}`);
+  const removed = await fetch(`${base}/api/posts/${postData.post.id}`, { method: "DELETE", headers });
+  if (!removed.ok) throw new Error(`Cleanup failed: ${await removed.text()}`);
+  console.log(`Smoke test passed: login, ${feedData.posts.length}-post feed, avatar upload, conversations, message send, create, like, comment, and delete.`);
+} finally {
+  server.kill("SIGINT");
+  if (testMessageId) await prisma.message.deleteMany({ where: { id: testMessageId } });
+  await prisma.user.updateMany({ where: { email: "demo@chorus.local" }, data: { avatarUrl: null } });
+  await prisma.$disconnect();
+  if (uploadedAvatar) await unlink(new URL(`../uploads/${basename(uploadedAvatar)}`, import.meta.url)).catch(() => {});
+}
