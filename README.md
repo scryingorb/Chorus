@@ -2,6 +2,12 @@
 
 Chorus is a full-stack social media app inspired by modern short-form social networks. Users can create accounts, customize their profile picture, publish text/photo/video posts, follow people, comment, like, repost, bookmark, receive notifications, and send direct messages.
 
+## UI Preview
+
+Source-generated UI preview, not an actual application screenshot. Reconstructed from the UI markup, original stylesheet, and Lucide icons; shows the desktop home interface in its empty-feed state with the documented demo identity and initials avatar.
+
+![Chorus source-generated UI preview — desktop home interface in its empty-feed state](docs/screenshots/main-interface.png)
+
 ## Stack
 
 - React + Vite
