@@ -43,10 +43,13 @@ async function run() {
     await alex.getByText("I did. Worth it.", { exact: true }).waitFor();
     assert.equal(await alex.locator(".reply").count(), 4);
     await alex.getByLabel("Your reply").fill("Jazz records?");
+    assert.equal(await alex.getByLabel("Your reply").inputValue(), "Jazz records?");
     await alex.getByLabel("Back", { exact: true }).click();
     await alex.locator("article").filter({ hasText: "Big Sur" }).locator(".threadLink").click();
+    await alex.locator(".lead .copy").filter({ hasText: "Big Sur" }).waitFor();
     assert.equal(await alex.getByLabel("Your reply").inputValue(), "");
     await alex.locator(".side .mixItem").filter({ hasText: "record shop" }).click();
+    await alex.locator(".lead .copy").filter({ hasText: "record shop" }).waitFor();
     assert.equal(await alex.getByLabel("Your reply").inputValue(), "Jazz records?");
     await alex.getByLabel("Send reply").click();
     await alex.getByText("Jazz records?", { exact: true }).waitFor();
