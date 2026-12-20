@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./styles.css";
+import "./additional.css";
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -35,3 +36,4 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </AppErrorBoundary>
   </React.StrictMode>,
 );
+

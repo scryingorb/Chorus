@@ -17,6 +17,16 @@ export async function api(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+  if (!response.ok) {
+    const error = new Error(data.error || "Request failed.");
+    error.status = response.status;
+    if (response.status === 401 && token && token === getToken()) {
+      window.dispatchEvent(new Event("chorus:expired"));
+    }
+    throw error;
+  }
   return data;
 }
+
+export const mediaUrl = (path) => path?.startsWith("/uploads/") ? API_URL + path : path;
+

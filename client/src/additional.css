@@ -1,0 +1,65 @@
+/* The router renders destinations as links, including the post action strip. */
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+a:is(.navItem, .act, .threadLink, .mixItem, .meta, .rName, .logo, .avatarBtn, .ib), .menu a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: color var(--ease), background-color var(--ease);
+}
+a.navItem { gap: 17px; }
+a.mixItem { display: flex; align-items: flex-start; justify-content: start; gap: 12px; }
+a.meta { gap: 7px; align-items: baseline; justify-content: flex-start; }
+a.rName { gap: 4px; }
+a.threadLink { justify-content: flex-start; }
+a.logo { overflow: visible; }
+.person a.grow { gap: 11px; }
+.profileActions a.ib { margin-top: 35px; min-height: 39px; }
+.menu a { width: 100%; padding: 14px 6px; gap: 14px; justify-content: flex-start; border-radius: 12px; }
+.menu a:hover { background: var(--wash); }
+.lucide { stroke-width: 1.8; }
+.avatar { background: #251e1d; color: #ffe3d7; }
+.badge.like { background: var(--accent); color: white; }
+.badge.like svg { fill: currentColor; }
+.badge.follow { background: #5645a6; color: white; }
+.on-dm .pageHead a { min-width: 0; }
+.on-dm .pageHead .identity { max-width: calc(100% - 52px); }
+.on-thread .lead .actions { margin-bottom: 0; }
+.mine small span { color: var(--key); font-size: 12px; }
+.loading, .app-error { display: grid; justify-items: center; gap: 18px; padding: 64px 20px; color: var(--soft); }
+.app-error { text-align: center; }
+.app-error h1 { color: var(--ink); }
+.composer .danger, .editForm .danger { font-size: 14px; padding-top: 8px; }
+body:has(dialog[open]) { overflow: hidden; }
+.auth { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(440px, 1fr); min-height: 100dvh; padding: 0; border: 0; }
+.intro { position: relative; background: #ffded3; overflow: hidden; padding: clamp(30px,6vw,110px); }
+.intro .wordmark { width: clamp(155px,15vw,243px); }
+.intro h1 { margin-top: clamp(48px,16vh,180px); font-size: clamp(45px,5.6vw,115px); letter-spacing: -.07em; line-height: 1; }
+.intro em { font-family: Georgia, serif; font-weight: 400; }
+.intro>img { position: absolute; left: -8%; width: 135%; bottom: -14vw; transform: rotate(-12deg); }
+.signIn { width: min(100%,456px); padding: 48px 30px; margin: auto; }
+.signIn .wordmark { display: none; }
+.signIn h2 { font-size: 35px; margin: 0 0 30px; }
+.signIn input:not([hidden]) { min-height: 51px; }
+.signIn .primary, .signIn .secondary { width: 100%; min-height: 48px; font-size: 16px; margin-top: 12px; }
+.signIn .secondary { border-color: #d4d0ca; }
+.signIn>p { margin-top: 24px; color: var(--soft); text-align: center; }
+.signIn p button { color: var(--key); font-weight: 650; }
+@media (max-width: 1200px) {
+  .side .person a.grow { gap: 8px; }
+}
+@media (max-width: 1080px) {
+  .left a.logo { overflow: hidden; justify-content: flex-start; }
+  .side a.mixItem { gap: 9px; }
+}
+@media (max-width: 840px), (max-height: 660px) {
+  .auth { display: flex; }
+  .intro { display: none; }
+  .signIn .wordmark { display: block; margin-bottom: 62px; }
+}
+@media (max-width: 700px) {
+  a.meta, a.act { gap: 6px; }
+  a.threadLink { gap: 8px; }
+  .signIn { padding: 40px 24px; }
+}
+@media (max-width: 375px) {
+  .person a.grow { gap: 7px; }
+}

@@ -66,6 +66,7 @@ model Comment {
   authorId  String
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   author    User     @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@index([postId, createdAt])
 }
@@ -121,11 +122,14 @@ model Notification {
   userId    String
   actorId   String
   postId    String?
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
   user      User     @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
   actor     User     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
   post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([commentId])
 }
 
 model Message {
@@ -141,3 +145,4 @@ model Message {
   @@index([senderId, receiverId, createdAt])
   @@index([receiverId, createdAt])
 }
+
