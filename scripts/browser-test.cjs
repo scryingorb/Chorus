@@ -104,13 +104,39 @@ async function run() {
     await alex.getByLabel("Back", { exact: true }).click();
     await alex.locator(".mobile [aria-label=Home]").click();
     await alex.locator(".mobileTop .avatarBtn").click();
-    await alex.getByLabel("Use dark mode").click();
+    await alex.locator(".pageHead").getByLabel("Use dark mode").click();
+    await alex.locator("body.dark .profileHeader").waitFor();
     await alex.reload();
     await alex.locator("body.dark .profileHeader").waitFor();
     await alex.getByLabel("Sign out").click();
     await alex.getByText("Try the demo account").waitFor();
+    console.log("Messaging, theme, profile and logout passed.");
+
+    await alex.getByText("Create an account").click();
+    await alex.getByLabel("Display name").fill("River Diaz");
+    await alex.getByLabel("Username").fill("riverdiaz");
+    await alex.getByLabel("Email").fill("river@chorus.local");
+    await alex.getByLabel("Password").fill("river-test-only");
+    await alex.getByRole("button", { name: "Create account" }).click();
+    await alex.locator(".mobile [aria-label=Explore]").click();
+    const search = alex.locator(".explore input");
+    await search.fill("@lenaortiz");
+    await search.press("Enter");
+    await alex.waitForURL(/explore\?q=%40lenaortiz/);
+    await alex.locator(".explore").getByRole("button", { name: "Follow Lena Ortiz", exact: true }).click();
+    await alex.locator(".explore").getByRole("button", { name: "Unfollow Lena Ortiz" }).waitFor();
+    await alex.locator(".mobile [aria-label=Home]").click();
+    await alex.locator(".tabs").getByText("Following").click();
+    await alex.waitForFunction(() => document.querySelectorAll("article").length === 2);
+    await alex.locator(".mobileTop .avatarBtn").click();
+    await alex.getByText("Edit profile").click();
+    await alex.getByLabel("Bio").fill("Interested in local photography.");
+    await alex.getByRole("button", { name: "Save changes" }).click();
+    await alex.locator(".profileContent p").filter({ hasText: "local photography" }).waitFor();
+    await alex.reload();
+    await alex.locator(".profileContent p").filter({ hasText: "local photography" }).waitFor();
     assert.deepEqual(problems, []);
-    console.log("Messaging, theme, profile, logout and browser errors checked.");
+    console.log("Registration, search, following, profile editing and browser errors checked.");
   } finally {
     await browser.close();
   }
