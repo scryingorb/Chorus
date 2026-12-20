@@ -1,51 +1,35 @@
 # Chorus
 
-Full-stack social app with profiles, media posts, messaging, and notifications, built with React, Express, and Prisma.
+Chorus is a social app for sharing short posts, photos and videos. Open a reply preview to read the whole conversation, follow an alert to the exact reply, or go back to the same place in your feed.
 
-## Overview
+![Chorus home feed showing a Big Sur photo, a reply preview, and the discovery sidebar](docs/screenshots/chorus-home.jpg)
 
-Chorus is a full-stack social media app inspired by modern short-form social networks. Users can create accounts, customize their profile picture, publish text/photo/video posts, follow people, comment, like, repost, bookmark, receive notifications, and send direct messages.
+[View the mobile feed](docs/screenshots/chorus-mobile.jpg) · Both previews show the React client with the local demo data.
 
-## Features
+## Run locally
 
-- Create accounts and customize profiles and avatars.
-- Publish text, photo, and video posts.
-- Follow users and like, comment, repost, or bookmark posts.
-- Receive notifications and exchange direct messages.
-- Explore seeded local demo accounts and content.
-
-## UI Preview
-
-Source-generated UI preview, not an actual application screenshot. Reconstructed from the UI markup, original stylesheet, and Lucide icons; shows the desktop home interface in its empty-feed state with the documented demo identity and initials avatar.
-
-![Chorus source-generated UI preview — desktop home interface in its empty-feed state](docs/screenshots/main-interface.png)
-
-## Technologies
-
-JavaScript, React, Vite, Node.js, Express, Prisma, SQLite, JWT, and bcrypt.
-
-## Getting Started
-
-Use Node.js 22.12+ (the current Vite frontend requires a newer Node.js than the root package minimum).
-
-1. Download or clone the source repository.
-2. Open VS Code.
-3. Select **File → Open Folder** and choose the folder containing the root `package.json`.
-4. Open **Terminal → New Terminal**.
-5. Run:
+Use Node.js 24 and npm. From the project root in PowerShell, run these commands.
 
 ```powershell
 npm.cmd run setup
 npm.cmd run dev
 ```
 
-6. Open `http://localhost:5173`.
+On macOS and Linux use `npm` in place of `npm.cmd`. Open [localhost:5173](http://localhost:5173) and select **Try the demo account** or create an account. The Vite client proxies requests to the Express API at [localhost:3001](http://localhost:3001/api/health).
 
-The setup command installs dependencies, creates the local environment file if missing, resets the SQLite database, and adds demo content. **Run setup only for a fresh local database or after backing up existing data:** its `db:setup` command uses `prisma db push --force-reset`. For an already initialized workspace, use `npm.cmd run dev`.
+**Upgrading an existing checkout?** Stop the running app, pull the latest code and run the same two commands. Setup installs dependencies, creates `server/.env` if missing and updates the SQLite schema. It keeps existing accounts and content. New reply alerts can highlight an individual comment. Older alerts that lack a comment ID open the conversation.
 
-## Usage
+## Explore the app
 
-Every seeded account uses the password `chorus123`:
+- Switch between **For you** and **Following**. Search for a name, handle or post in **Explore**.
+- Write up to 280 characters and attach up to four photos or videos, each up to 25 MB. Close and reopen the composer to continue a draft. Reply drafts stay with each conversation until you send them, reload or sign out.
+- Like, repost and bookmark from the feed. Open **Notifications → Replies** to jump to a specific comment.
+- Open a profile to follow someone or send a private message. Use **Edit profile** on your own profile to change your name, bio or photo. Avatars can be JPEG, PNG, WebP or GIF up to 5 MB.
+- On mobile, tap your avatar on Home for your profile, theme and sign-out controls.
+
+## Demo accounts
+
+An empty database starts with five fictional accounts, nine posts, replies and messages. Each demo account uses `chorus123`. Try a second account in a private browser window to see both sides of a conversation.
 
 | Name | Email | Username |
 | --- | --- | --- |
@@ -55,29 +39,12 @@ Every seeded account uses the password `chorus123`:
 | Amara Brooks | `amara@chorus.local` | `amarabrooks` |
 | Noah Patel | `noah@chorus.local` | `noahpatel` |
 
-These are fictional but fully functional accounts with seeded posts, follows, likes, comments, reposts, messages, and notifications. Sign in as any account to post and interact as that person.
+## Development
 
-You can also create your own account from the registration screen.
+The client uses React, React Router, Lucide and Vite. The Node.js API uses Express, Prisma, SQLite, JWT and bcrypt. Uploaded files live in `server/uploads`.
 
-To change your profile picture, open your own profile and click the red camera button on your avatar. Chorus accepts JPEG, PNG, WebP, and GIF images up to 5 MB.
+- `npm run build` builds the web client.
+- `npm --prefix server run db:upgrade` updates the schema without running the demo seed.
+- [App checks](.github/workflows/chorus.yml) build the client, check the upgrade with existing data, run API smoke tests and exercise desktop and mobile flows in Chrome. The browser tests write sample posts and create an account. Run them only against a disposable test database.
 
-## Commands
-
-```powershell
-npm.cmd run setup   # Install and reset/seed the local database
-npm.cmd run dev     # Start the API and React app
-npm.cmd run build   # Build the React client
-```
-
-The API runs at `http://localhost:3001` and the React app runs at `http://localhost:5173`.
-
-## Before deploying publicly
-
-- Replace the local `JWT_SECRET` with a strong production secret.
-- Move uploads to a cloud service such as Cloudinary or Amazon S3.
-- Replace SQLite with PostgreSQL if you expect significant traffic.
-- Add email verification, password resets, reporting, blocking, and moderation.
-
-## Project Status
-
-Functional prototype for local development. Public deployment still needs the safeguards listed above; no packaged GitHub release is available.
+Chorus is set up for local development. Before a public launch, remove demo access and credentials, configure a production signing secret and durable media storage, and add account recovery, reporting, blocking and moderation.

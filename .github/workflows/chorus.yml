@@ -1,0 +1,72 @@
+name: Chorus app checks
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DATABASE_URL: file:./ci.db
+      JWT_SECRET: disposable-chorus-test-session-only
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix client
+          npm ci --prefix server
+      - name: Build web client
+        run: npm run build
+      - name: Upgrade an existing SQLite database
+        working-directory: server
+        env:
+          DATABASE_URL: file:./upgrade.db
+        run: |
+          sed -e '/^model Comment {/,/^}/ { /notifications Notification\[\]/d; }' -e '/commentId/d' prisma/schema.prisma > prisma/prior.prisma
+          ./node_modules/.bin/prisma db push --schema prisma/prior.prisma --skip-generate
+          node --input-type=module <<'NODE'
+          import { DatabaseSync } from 'node:sqlite';
+          const db = new DatabaseSync('prisma/upgrade.db');
+          db.exec(`INSERT INTO User (id,email,username,passwordHash,displayName)
+                   VALUES ('keep','keep@chorus.local','keep','unused','Existing Account');
+                   INSERT INTO Post (id,authorId,content) VALUES ('post','keep','Do not overwrite');
+                   INSERT INTO Notification (id,userId,actorId,type,postId)
+                   VALUES ('old','keep','keep','comment','post');`);
+          db.close();
+          NODE
+          npm run db:setup
+          node --input-type=module <<'NODE'
+          import { DatabaseSync } from 'node:sqlite';
+          import assert from 'node:assert/strict';
+          const db = new DatabaseSync('prisma/upgrade.db');
+          assert.equal(db.prepare('SELECT COUNT(*) AS n FROM User').get().n, 1);
+          assert.equal(db.prepare('SELECT content FROM Post').get().content, 'Do not overwrite');
+          assert.equal(db.prepare('SELECT commentId FROM Notification').get().commentId, null);
+          db.close();
+          NODE
+      - name: Run first-time setup and API smoke tests
+        run: |
+          npm run setup
+          npm --prefix server run test:smoke
+      - name: Check desktop and mobile flows across accounts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/chorus-browser" --no-save --no-audit --no-fund playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/chorus-browser/node_modules"
+          node server/src/index.js &
+          api=$!
+          npm --prefix client run dev -- --host 127.0.0.1 --strictPort &
+          web=$!
+          trap 'kill "$api" "$web" || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ > /dev/null
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/api/health
+          node scripts/browser-test.cjs

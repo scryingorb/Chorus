@@ -75,13 +75,13 @@ async function requireAuth(request, response, next) {
   }
 }
 
-function postInclude(userId) {
+function postInclude(userId, fullThread = false) {
   return {
     author: { select: { id: true, username: true, displayName: true, bio: true, avatarUrl: true } },
     media: true,
     comments: {
-      take: 3,
-      orderBy: { createdAt: "desc" },
+      ...(fullThread ? {} : { take: 3 }),
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
     },
     likes: { where: { userId }, select: { userId: true } },
@@ -106,9 +106,9 @@ function formatPost(post) {
   };
 }
 
-async function createNotification({ userId, actorId, type, postId = null }) {
+async function createNotification({ userId, actorId, type, postId = null, commentId = null }, db = prisma) {
   if (!userId || userId === actorId) return;
-  await prisma.notification.create({ data: { userId, actorId, type, postId } });
+  await db.notification.create({ data: { userId, actorId, type, postId, commentId } });
 }
 
 app.get("/api/health", (_request, response) => response.json({ status: "ok", app: "Chorus" }));
@@ -185,6 +185,15 @@ app.get("/api/feed", requireAuth, async (request, response) => {
   response.json({ posts: posts.map(formatPost) });
 });
 
+app.get("/api/posts/:id", requireAuth, async (request, response) => {
+  const post = await prisma.post.findUnique({
+    where: { id: request.params.id },
+    include: postInclude(request.user.id, true),
+  });
+  if (!post) return response.status(404).json({ error: "This post is no longer available." });
+  response.json({ post: formatPost(post) });
+});
+
 app.post("/api/posts", requireAuth, upload.array("media", 4), async (request, response) => {
   const content = String(request.body.content || "").trim();
   const files = request.files || [];
@@ -206,6 +215,7 @@ app.delete("/api/posts/:id", requireAuth, async (request, response) => {
   if (!post || post.authorId !== request.user.id) return response.status(404).json({ error: "Post not found." });
   await prisma.post.delete({ where: { id: post.id } });
   for (const media of post.media) {
+    if (["/uploads/demo-coast.png", "/uploads/demo-records.png"].includes(media.url)) continue;
     const path = join(uploadsDir, media.url.replace("/uploads/", ""));
     if (existsSync(path)) unlinkSync(path);
   }
@@ -253,8 +263,17 @@ app.post("/api/posts/:id/comments", requireAuth, async (request, response) => {
   if (!content || content.length > 280) return response.status(400).json({ error: "Comments must be 1–280 characters." });
   const post = await prisma.post.findUnique({ where: { id: request.params.id } });
   if (!post) return response.status(404).json({ error: "Post not found." });
-  const comment = await prisma.comment.create({ data: { postId: post.id, authorId: request.user.id, content }, include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } } });
-  await createNotification({ userId: post.authorId, actorId: request.user.id, type: "comment", postId: post.id });
+  const comment = await prisma.$transaction(async (db) => {
+    const saved = await db.comment.create({
+      data: { postId: post.id, authorId: request.user.id, content },
+      include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+    });
+    await createNotification({
+      userId: post.authorId, actorId: request.user.id, type: "comment",
+      postId: post.id, commentId: saved.id,
+    }, db);
+    return saved;
+  });
   response.status(201).json({ comment });
 });
 
@@ -279,7 +298,11 @@ app.get("/api/users/:username", requireAuth, async (request, response) => {
     select: { id: true, username: true, displayName: true, bio: true, avatarUrl: true, createdAt: true, _count: { select: { posts: true, followers: true, following: true } }, followers: { where: { followerId: request.user.id }, select: { followerId: true } } },
   });
   if (!user) return response.status(404).json({ error: "User not found." });
-  const posts = await prisma.post.findMany({ where: { authorId: user.id }, include: postInclude(request.user.id), orderBy: { createdAt: "desc" } });
+  const posts = await prisma.post.findMany({
+    where: { OR: [{ authorId: user.id }, { reposts: { some: { userId: user.id } } }] },
+    include: postInclude(request.user.id),
+    orderBy: { createdAt: "desc" },
+  });
   const { followers, ...profile } = user;
   response.json({ user: { ...profile, followed: followers.length > 0, isMe: user.id === request.user.id }, posts: posts.map(formatPost) });
 });
@@ -299,7 +322,14 @@ app.post("/api/users/:id/follow", requireAuth, async (request, response) => {
 });
 
 app.get("/api/notifications", requireAuth, async (request, response) => {
-  const notifications = await prisma.notification.findMany({ where: { userId: request.user.id }, orderBy: { createdAt: "desc" }, take: 50, include: { actor: { select: { id: true, username: true, displayName: true, avatarUrl: true } }, post: { select: { id: true, content: true } } } });
+  const notifications = await prisma.notification.findMany({
+    where: { userId: request.user.id }, orderBy: { createdAt: "desc" }, take: 50,
+    include: {
+      actor: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+      post: { select: { id: true, content: true } },
+      comment: { select: { id: true, content: true } },
+    },
+  });
   response.json({ notifications, unread: notifications.filter((item) => !item.read).length });
 });
 
@@ -322,7 +352,8 @@ app.get("/api/conversations", requireAuth, async (request, response) => {
 app.get("/api/messages/:userId", requireAuth, async (request, response) => {
   const other = await prisma.user.findUnique({ where: { id: request.params.userId }, select: { id: true, username: true, displayName: true, avatarUrl: true } });
   if (!other) return response.status(404).json({ error: "User not found." });
-  const messages = await prisma.message.findMany({ where: { OR: [{ senderId: request.user.id, receiverId: other.id }, { senderId: other.id, receiverId: request.user.id }] }, orderBy: { createdAt: "asc" }, take: 200 });
+  const messages = await prisma.message.findMany({ where: { OR: [{ senderId: request.user.id, receiverId: other.id }, { senderId: other.id, receiverId: request.user.id }] }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 200 });
+  messages.reverse();
   await prisma.message.updateMany({ where: { senderId: other.id, receiverId: request.user.id, read: false }, data: { read: true } });
   response.json({ user: other, messages });
 });
@@ -353,3 +384,4 @@ process.on("SIGINT", async () => {
   await prisma.$disconnect();
   process.exit(0);
 });
+

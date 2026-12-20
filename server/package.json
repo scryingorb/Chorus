@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "db:setup": "prisma generate && prisma db push --force-reset && node prisma/seed.js",
+    "db:upgrade": "prisma db push",
+    "db:setup": "npm run db:upgrade && node prisma/seed.js",
     "db:studio": "prisma studio",
     "test:smoke": "node scripts/smoke-test.mjs"
   },
@@ -26,3 +27,4 @@
     "node": ">=18.18.0"
   }
 }
+

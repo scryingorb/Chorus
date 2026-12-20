@@ -33,5 +33,6 @@ if (!existsSync(envPath)) {
   console.log("Created server/.env from the safe local template.");
 }
 
-run("Creating and seeding the database", ["run", "db:setup"], join(root, "server"));
+run("Updating the schema and seeding only an empty database", ["run", "db:setup"], join(root, "server"));
 console.log("\nChorus is ready. Run: npm.cmd run dev\n");
+
