@@ -117,6 +117,9 @@ async function run() {
 
     await alex.locator(".mobile [aria-label=Messages]").click();
     await alex.locator(".inbox").filter({ hasText: "Amara Brooks" }).click();
+    const recipient = alex.locator(".pageHead .identity strong");
+    assert.equal(await recipient.innerText(), "Amara Brooks");
+    assert.ok(await recipient.evaluate(node => node.scrollWidth <= node.clientWidth));
     await alex.getByLabel("Message", { exact: true }).fill("Private test message");
     await alex.getByLabel("Send message").click();
     await alex.getByText("Private test message").waitFor();

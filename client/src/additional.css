@@ -20,8 +20,9 @@ a.logo { overflow: visible; }
 .badge.like { background: var(--accent); color: white; }
 .badge.like svg { fill: currentColor; }
 .badge.follow { background: #5645a6; color: white; }
-.on-dm .pageHead a { min-width: 0; }
-.on-dm .pageHead .identity { max-width: calc(100% - 52px); }
+.on-dm .pageHead a { min-width: 0; flex: 1; }
+.conversation .row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation .row small { flex: none; }
 .byline .handle { overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
 .reply p, .line p, .profileContent, .mixItem span { overflow-wrap: anywhere; }
 .loading, .app-error { display: grid; justify-items: center; gap: 18px; padding: 64px 20px; color: var(--soft); }
