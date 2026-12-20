@@ -53,8 +53,9 @@ async function seed(db) {
   ].map(([userId, postId]) => ({ userId, postId })) });
 
   await db.repost.createMany({ data: [
-    { userId: demo, postId: mix }, { userId: lena, postId: records }, { userId: amara, postId: film },
-  ] });
+    [demo, mix], [lena, records], [noah, records],
+    [amara, film], [marcus, film], [lena, film], [marcus, code], [noah, code],
+  ].map(([userId, postId]) => ({ userId, postId })) });
   await db.bookmark.createMany({ data: [
     { userId: demo, postId: code, createdAt: ago(22) }, { userId: demo, postId: design, createdAt: ago(300) },
   ] });

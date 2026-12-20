@@ -8,6 +8,12 @@ import { api, mediaUrl } from "./api";
 import { Avatar, Dialog, Header, IconButton, Pending, Portrait } from "./Controls";
 import { chatUrl, inside, profileUrl, threadUrl, timeAgo, useBack, useMutation, usePosition, useResource, useSession } from "./session";
 
+function imageDescription(item) {
+  if (item.url === "/uploads/demo-coast.png") return "Poppies and purple wildflowers on a cliff above the Pacific at sunset";
+  if (item.url === "/uploads/demo-records.png") return "Sunlit record bins, shelves of vinyl and a turntable in a warm wood listening room";
+  return item.fileName;
+}
+
 function Media({ media }) {
   const [zoom, setZoom] = useState(null);
   if (!media.length) return null;
@@ -16,11 +22,11 @@ function Media({ media }) {
       item.type === "video"
         ? <video key={item.id} controls playsInline preload="metadata" aria-label={item.fileName} src={mediaUrl(item.url)}/>
         : <button key={item.id} aria-label="Enlarge photo" className="openPhoto" onClick={() => setZoom(item)}>
-            <img src={mediaUrl(item.url)} alt={item.fileName}/>
+            <img src={mediaUrl(item.url)} alt={imageDescription(item)}/>
           </button>
     )}</div>
     {zoom && <Dialog title="Photo" className="viewer" onClose={() => setZoom(null)}>
-      <img className="largePhoto" alt={zoom.fileName} src={mediaUrl(zoom.url)}/>
+      <img className="largePhoto" alt={imageDescription(zoom)} src={mediaUrl(zoom.url)}/>
     </Dialog>}
   </>;
 }

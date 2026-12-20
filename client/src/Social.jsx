@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { ArrowUp, Bell, ChevronRight, Heart, Mail, MessageCircle, Repeat2, SquarePen, UserRound } from "lucide-react";
+import { ArrowUp, Bell, Check, CheckCheck, ChevronRight, Heart, Mail, MessageCircle, Repeat2, SquarePen, UserRound } from "lucide-react";
 import { api } from "./api";
 import { Avatar, Dialog, Header, IconButton, Identity, Pending, Placeholder, Portrait, Tabs } from "./Controls";
 import { inside, chatUrl, timeAgo, profileUrl, useSession, useResource, usePosition, useMutation } from "./session";
@@ -145,7 +145,7 @@ export function Chat() {
             <div className={"line" + (mine ? " mine" : "")}>
               {!mine && <Avatar person={other} size={30}/>}
               <div><p>{message.content}</p><small>{clock(message.createdAt)}
-                {mine && <span aria-label={message.read ? "Read" : "Sent"}>{message.read ? "✓✓" : "✓"}</span>}
+                {mine && (message.read ? <CheckCheck size={14} aria-label="Read"/> : <Check size={14} aria-label="Sent"/>)}
               </small></div>
             </div>
           </div>;

@@ -22,7 +22,8 @@ a.logo { overflow: visible; }
 .badge.follow { background: #5645a6; color: white; }
 .on-dm .pageHead a { min-width: 0; }
 .on-dm .pageHead .identity { max-width: calc(100% - 52px); }
-.mine small span { color: var(--key); font-size: 12px; }
+.byline .handle { overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.reply p, .line p, .profileContent, .mixItem span { overflow-wrap: anywhere; }
 .loading, .app-error { display: grid; justify-items: center; gap: 18px; padding: 64px 20px; color: var(--soft); }
 .app-error { text-align: center; }
 .app-error h1 { color: var(--ink); }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Bell, Bookmark, Image, ImagePlus, LogOut, Mail, Search } from "lucide-react";
 import { chatUrl, inside, threadUrl, timeAgo, usePosition, useResource, useSession } from "./session";
@@ -84,6 +84,17 @@ function InTheMix({ posts }) {
 }
 
 export function Discovery() {
+  const [wide, setWide] = useState(() => matchMedia("(min-width: 916px)").matches);
+  useEffect(() => {
+    const screen = matchMedia("(min-width: 916px)");
+    const resize = () => setWide(screen.matches);
+    screen.addEventListener("change", resize);
+    return () => screen.removeEventListener("change", resize);
+  }, []);
+  return wide ? <Sidebar/> : null;
+}
+
+function Sidebar() {
   const posts = useResource("/api/feed");
   const people = useResource("/api/users/search");
   const fresh = [...(people.data?.users || [])].sort((a, b) =>
