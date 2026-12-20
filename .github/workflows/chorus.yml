@@ -1,7 +1,6 @@
 name: Chorus app checks
 on:
   push:
-    branches: [main, codex/chorus-redesign]
   pull_request:
 
 permissions:
@@ -9,6 +8,7 @@ permissions:
 
 jobs:
   app:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -54,11 +54,11 @@ jobs:
           assert.equal(db.prepare('SELECT commentId FROM Notification').get().commentId, null);
           db.close();
           NODE
-      - name: Seed new database and run API smoke tests
+      - name: Run first-time setup and API smoke tests
         run: |
-          npm --prefix server run db:setup
+          npm run setup
           npm --prefix server run test:smoke
-      - name: Exercise two accounts in the browser
+      - name: Check desktop and mobile flows across accounts
         run: |
           npm install --prefix "$RUNNER_TEMP/chorus-browser" --no-save --no-audit --no-fund playwright@1.56.1
           export NODE_PATH="$RUNNER_TEMP/chorus-browser/node_modules"
