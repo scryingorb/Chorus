@@ -1,16 +1,30 @@
 # Chorus
 
-Chorus is a social app for sharing short posts, photos and videos. Open a reply preview to read the whole conversation, follow an alert to the exact reply, or go back to the same place in your feed.
+**A social app that keeps the conversation in context.**
+
+Share short posts, photos and videos. Open a reply preview to read the conversation, follow an alert to the exact reply, or return to the same place in your feed.
+
+[View the case study](https://scryingorb.dev/chorus/) · [Try the interactive demo](https://scryingorb.dev/chorus/demo/) · [Design presentation](https://scryingorb.dev/chorus/presentation/)
 
 ![Chorus home feed showing a Big Sur photo, a reply preview, and the discovery sidebar](docs/screenshots/chorus-home.jpg)
 
-[View the mobile feed](docs/screenshots/chorus-mobile.jpg) · Both previews show the React client with the local demo data.
+[View the mobile feed](docs/screenshots/chorus-mobile.jpg) · Both previews show the implemented React client using fictional demo data. The public browser walkthrough uses sample content and does not connect to a live social network.
+
+## Design
+
+A reply notification previously returned people to the feed, leaving them to find the conversation again. The redesigned interface links directly to the relevant comment, retains the original post for context, and returns the reader to the same feed position. Separate drafts support switching between conversations without losing unfinished replies. The [eight-panel design presentation](https://scryingorb.dev/chorus/presentation/) explains the redesign on desktop and mobile.
+
+## Technology
+
+React · React Router · Vite · Express · Prisma · SQLite · JWT · bcrypt
 
 ## Run locally
 
-Use Node.js 24 and npm. From the project root in PowerShell, run these commands.
+Use Git, Node.js 24 and npm. Clone the repository, then run the following commands in PowerShell from the project root.
 
 ```powershell
+git clone https://github.com/scryingorb/Chorus.git
+cd Chorus
 npm.cmd run setup
 npm.cmd run dev
 ```
@@ -47,4 +61,10 @@ The client uses React, React Router, Lucide and Vite. The Node.js API uses Expre
 - `npm --prefix server run db:upgrade` updates the schema without running the demo seed.
 - [App checks](.github/workflows/chorus.yml) build the client, check the upgrade with existing data, run API smoke tests and exercise desktop and mobile flows in Chrome. The browser tests write sample posts and create an account. Run them only against a disposable test database.
 
+## Project scope
+
 Chorus is set up for local development. Before a public launch, remove demo access and credentials, configure a production signing secret and durable media storage, and add account recovery, reporting, blocking and moderation.
+
+---
+
+Designed and developed by [William Stinson](https://scryingorb.dev/).
